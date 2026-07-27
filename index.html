@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Compare — on-device face similarity</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E𝌂%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <h1>FACE<i>/</i>COMPARE</h1>
+  </div>
+  <p class="tagline">On-device face similarity · four switchable engines · your images never leave the browser</p>
+</header>
+
+<section class="engine-bar" aria-label="Recognition engine">
+  <span class="engine-bar-label">Engine</span>
+  <div class="engine-cards" id="engine-cards">
+    <label class="engine-card">
+      <input type="radio" name="engine" value="faceapi" checked>
+      <span class="engine-name">face-api.js</span>
+      <span class="engine-sub">SSD Mobilenet · 128d descriptor</span>
+      <span class="engine-size">~13 MB</span>
+    </label>
+    <label class="engine-card">
+      <input type="radio" name="engine" value="human">
+      <span class="engine-name">Human</span>
+      <span class="engine-sub">BlazeFace · FaceRes</span>
+      <span class="engine-size">~12 MB</span>
+    </label>
+    <label class="engine-card">
+      <input type="radio" name="engine" value="onnx">
+      <span class="engine-name">ONNX</span>
+      <span class="engine-sub">YuNet · SFace (OpenCV Zoo)</span>
+      <span class="engine-size">~50 MB</span>
+    </label>
+    <label class="engine-card">
+      <input type="radio" name="engine" value="insight">
+      <span class="engine-name">InsightFace</span>
+      <span class="engine-sub">YuNet · MobileFaceNet (ArcFace)</span>
+      <span class="engine-size">~27 MB</span>
+    </label>
+  </div>
+  <div id="engine-status" class="engine-status mono" role="status"></div>
+  <div id="engine-progress" class="engine-progress hidden" aria-hidden="true">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <span class="progress-text mono" id="progress-text"></span>
+  </div>
+</section>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" role="tab" data-tab="compare" aria-selected="true">Compare</button>
+  <button class="tab" role="tab" data-tab="batch" aria-selected="false">Batch</button>
+</nav>
+
+<main>
+  <!-- ============ COMPARE (1 vs 1) ============ -->
+  <section class="tab-panel active" id="tab-compare">
+    <div class="compare-grid">
+      <div class="slot" id="slot-a">
+        <input type="file" accept="image/*" hidden>
+        <div class="drop">
+          <div class="drop-hint">
+            <span class="drop-key">A</span>
+            <span>Drop image · click to browse · <kbd>Ctrl/⌘ V</kbd></span>
+          </div>
+          <div class="stage hidden"><img alt="Image A"><div class="boxes"></div></div>
+        </div>
+        <div class="slot-msg mono"></div>
+      </div>
+      <div class="vs mono" aria-hidden="true">VS</div>
+      <div class="slot" id="slot-b">
+        <input type="file" accept="image/*" hidden>
+        <div class="drop">
+          <div class="drop-hint">
+            <span class="drop-key">B</span>
+            <span>Drop image · click to browse · <kbd>Ctrl/⌘ V</kbd></span>
+          </div>
+          <div class="stage hidden"><img alt="Image B"><div class="boxes"></div></div>
+        </div>
+        <div class="slot-msg mono"></div>
+      </div>
+    </div>
+
+    <div class="result-panel hidden" id="compare-result">
+      <div class="pct-wrap">
+        <div class="pct mono"><span id="cmp-pct">–</span><span class="pct-sign">%</span></div>
+        <div class="pct-caption mono" id="cmp-caption"></div>
+      </div>
+      <div class="verdict-wrap">
+        <span class="verdict" id="cmp-verdict"></span>
+        <div class="raw mono" id="cmp-raw"></div>
+      </div>
+    </div>
+
+    <table class="results-table hidden" id="cmp-history">
+      <thead><tr><th>Engine</th><th>Metric</th><th>Score</th><th>Similarity</th><th>Verdict</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- ============ BATCH (1 vs N) ============ -->
+  <section class="tab-panel" id="tab-batch">
+    <div class="batch-grid">
+      <div class="batch-ref">
+        <h2 class="col-title mono">Reference face</h2>
+        <div class="slot" id="slot-ref">
+          <input type="file" accept="image/*" hidden>
+          <div class="drop">
+            <div class="drop-hint">
+              <span class="drop-key">R</span>
+              <span>Drop image · click to browse · <kbd>Ctrl/⌘ V</kbd></span>
+            </div>
+            <div class="stage hidden"><img alt="Reference image"><div class="boxes"></div></div>
+          </div>
+          <div class="slot-msg mono"></div>
+        </div>
+      </div>
+      <div class="batch-main">
+        <h2 class="col-title mono">Candidate images</h2>
+        <div class="dropzone-multi" id="batch-drop">
+          <input type="file" accept="image/*" multiple hidden>
+          Drop multiple images here — or click to add
+        </div>
+        <div class="batch-progress mono" id="batch-progress"></div>
+        <table class="results-table hidden" id="batch-table">
+          <thead><tr><th>Face</th><th>File</th><th>Similarity</th><th>Verdict</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot mono">
+  100% client-side — no uploads, no analytics · models: SSD/FaceNet-style (face-api), BlazeFace/FaceRes (Human), YuNet/SFace (OpenCV Zoo)
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
